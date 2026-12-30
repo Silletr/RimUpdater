@@ -1,2 +1,2 @@
-steamcmd_installer.log
+*.log
 __pycache__/

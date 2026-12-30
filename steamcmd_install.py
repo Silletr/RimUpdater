@@ -1,23 +1,32 @@
 from pathlib import Path
+from platform import system
+import re
 from shutil import which
-from subprocess import run
-from time import sleep
+from subprocess import PIPE, Popen, STDOUT
 from tkinter import Tk, filedialog
 from xml.etree import ElementTree
 
 from loguru import logger
 
 logger.add("steamcmd_installer.log", colorize=True)
+system = system()
 
 
 #    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 #    ┃    Define SteamCMD .exe file    ┃
 #    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-def define_smd():
-    path = which("steamcmd.exe")
+def define_smd() -> str:
+    if system == "Linux":
+        path = which("steamcmd")
+    elif system == "Windows":
+        path = which("steamcmd.exe")
+    else:
+        raise OSError(f"Unsupported (for now, at least) OS: {system}")
+
     if not path:
         logger.critical("SteamCMD isn't found in your PATH!")
         raise FileNotFoundError("SteamCMD executable isn't in your PATH!")
+
     return path
 
 
@@ -119,66 +128,52 @@ def download_to_temp(
 #    ┃    Spawn one process of SteamCMD defined from define_smd() function           ┃
 #    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 def spawn_steamcmd(
+    path_to_save: Path,
     mods_list: list[int],
     mods_folder: Path,
-    batch_size: int = 8,
 ) -> None:
     steamcmd_path = define_smd()
     logger.info(f"SteamCMD found at: {steamcmd_path}")
 
-    for i in range(0, len(mods_list), batch_size):
-        batch = mods_list[i : i + batch_size]
-
-        logger.info(
-            f"=== Batch {i // batch_size + 1}/{(len(mods_list) + batch_size - 1) // batch_size} ===\n"
-            f"=== {len(batch)} Mods ==="
+    names = {mod_id: get_mod_name(mod_id, mods_folder) for mod_id in mods_list}
+    script = path_to_save.resolve() / "download.txt"
+    script.write_text(
+        "\n".join(
+            [
+                "@ShutdownOnFailedCommand 0",
+                f'force_install_dir "{path_to_save.resolve()}"',
+                "login anonymous",
+                *(f"workshop_download_item 294100 {mod_id}" for mod_id in mods_list),
+                "quit",
+            ]
         )
+        + "\n",
+        encoding="utf-8",
+    )
 
-        args = [
-            steamcmd_path,
-            "+@ShutdownOnFailedCommand",
-            "0",
-        ]
+    done: set[int] = set()
 
-        args += ["+login", "anonymous"]
+    with Popen(
+        [steamcmd_path, "+runscript", str(script)],
+        stdout=PIPE,
+        stderr=STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    ) as process:
+        for line in process.stdout:
+            logger.debug(line.rstrip())
 
-        for workshop_id in batch:
-            mod_name = get_mod_name(workshop_id, mods_folder)
+            match = re.search(r"Success\. Downloaded item (\d+)", line)
+            if match and (mod_id := int(match.group(1))) in names:
+                done.add(mod_id)
+                logger.success(
+                    f"[{len(done)}/{len(names)}] {names[mod_id]} ({mod_id}) installed!"
+                )
 
-            logger.info(f"\nCurrent mod in queue: {mod_name} ({workshop_id})")
+    for mod_id, name in names.items():
+        if mod_id not in done:
+            logger.warning(f"Mod {name} ({mod_id}) installation not confirmed!")
 
-            args += ["+workshop_download_item", "294100", str(workshop_id)]
-
-        args.append("+quit")
-
-        try:
-            logger.info(f"Running SteamCMD with args: {' '.join(args)}")
-            result = run(
-                args,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                capture_output=True,
-                check=True,
-            )
-
-            for workshop_id in batch:
-                mod_name = get_mod_name(workshop_id, mods_folder)
-
-                if f"Downloaded item {workshop_id}" in result.stdout:
-                    logger.success(
-                        f"Mod {mod_name} ({workshop_id}) successfully installed!"
-                    )
-                else:
-                    logger.warning(
-                        f"Mod {mod_name} ({workshop_id}) installation not confirmed!"
-                    )
-
-            if result.returncode != 0:
-                logger.error(f"Batch finished with code {result.returncode}")
-
-        except Exception as e:
-            logger.exception(f"Batch failed: {e}")
-        if i + batch_size < len(mods_list):
-            logger.info("Waiting 5 seconds before next batch...")
-            sleep(5)
+    if process.returncode != 0:
+        logger.error(f"SteamCMD finished with code {process.returncode}")

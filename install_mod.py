@@ -1,30 +1,32 @@
 from pathlib import Path
-from shutil import move
+from shutil import move, rmtree
 
 from loguru import logger
 
-from steamcmd_install import define_smd
-
-log = logger.add(
-    sink="install_mod.py.log",
-    level="INFO",
-    # Format will be later
-)
+logger.add("install_mod.py.log", level="INFO")
 
 
-#  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-def get_workshop_path() -> Path:
-    steamcmd_path = Path(define_smd())
-    return steamcmd_path.parent / "steamapps" / "workshop" / "content" / "294100"
+def move_mods_to_rim(path_to_save: Path, mods_folder: Path) -> None:
+    workshop_folder = path_to_save / "steamapps/workshop/content/294100"
+    backup_folder = path_to_save / "backup"
 
+    if not workshop_folder.is_dir():
+        logger.error("Nothing was downloaded, nothing to move.")
+        return
 
-#  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-def move_mods_to_rim(path_to_contents: Path) -> None:
-    workshop_folder = get_workshop_path()
+    backup_folder.mkdir(exist_ok=True)
 
     for mod_folder in workshop_folder.iterdir():
         if not mod_folder.is_dir():
             continue
 
-        destination = path_to_contents / mod_folder.name
-        move(str(mod_folder), str(destination))
+        destination = mods_folder / mod_folder.name
+
+        if destination.exists():
+            backup = backup_folder / mod_folder.name
+            if backup.exists():
+                rmtree(backup)  # drop the previous backup
+            move(destination, backup)
+
+        move(mod_folder, destination)
+        logger.info(f"Installed {mod_folder.name}")
