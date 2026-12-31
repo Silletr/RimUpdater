@@ -1,9 +1,12 @@
 #!/bin/bash
-# --- INSTALL pre-commit ---
-echo '1. Installing pre-commit`s from pip3'
-pip3 install pre-commit
+set -e
+cd "$(dirname "$0")"
+
+echo '1. Installing pre-commit'
+python -m venv RimUpdaterVenv
+RimUpdaterVenv/bin/python -m pip install --only-binary :all: pre-commit
 echo '✅ pre-commit installed'
 
 echo ''
 echo '2. Install pre-commit hooks'
-pre-commit install
+RimUpdaterVenv/bin/pre-commit install
