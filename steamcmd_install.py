@@ -84,7 +84,7 @@ def get_mod_name(mod_id: int, mods_folder: Path) -> str:
         root = ElementTree.parse(about_xml).getroot()
         return root.findtext("name") or str(mod_id)
 
-    except (FileNotFoundError, ElementTree.ParseError, OSError) as e:
+    except (ElementTree.ParseError, OSError) as e:
         logger.warning(f"Error reading About.xml for mod {mod_id}: {e}")
         return str(mod_id)
 
