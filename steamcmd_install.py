@@ -1,8 +1,8 @@
+import re
 from pathlib import Path
 from platform import system
-import re
 from shutil import which
-from subprocess import PIPE, Popen, STDOUT
+from subprocess import PIPE, STDOUT, Popen
 from tkinter import Tk, filedialog
 from xml.etree import ElementTree
 
