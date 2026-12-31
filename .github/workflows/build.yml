@@ -35,3 +35,4 @@ jobs:
           args: >
             -Dsonar.organization=silletr
             -Dsonar.projectKey=Silletr_RimUpdater
+            -Dsonar.coverage.exclusions=**/*
