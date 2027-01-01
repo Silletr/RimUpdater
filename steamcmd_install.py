@@ -12,9 +12,9 @@ logger.add("steamcmd_installer.log", colorize=True)
 system = system()
 
 
-#    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-#    ┃    Define SteamCMD .exe file    ┃
-#    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+#    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+#    ┃                           Define SteamCMD .exe file                           ┃
+#    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 def define_smd() -> str:
     if system == "Linux":
         path = which("steamcmd")
@@ -31,7 +31,7 @@ def define_smd() -> str:
 
 
 #    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-#    ┃    Define function to select folder with Rim's mods' folder later             ┃
+#    ┃        Define function to select folder with Rim's mods' folder later         ┃
 #    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
@@ -50,7 +50,7 @@ def select_folder() -> Path | None:
 
 
 #    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-#    ┃    Get installed RimWorld Workshop mods                                       ┃
+#    ┃                     Get installed RimWorld Workshop mods                      ┃
 #    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
 
@@ -72,11 +72,11 @@ def get_installed_mods(mods_folder: Path) -> list[int]:
     return mods
 
 
-#    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-#    ┃             Get mod name to use it in downloading,             ┃
-#    ┃             to display it during installation mod,             ┃
-#    ┃    to debug any issues with exact mod, not with whole bunch    ┃
-#    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+#    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+#    ┃                    Get mod name to use it in downloading,                     ┃
+#    ┃                    to display it during installation mod,                     ┃
+#    ┃           to debug any issues with exact mod, not with whole bunch            ┃
+#    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 def get_mod_name(mod_id: int, mods_folder: Path) -> str:
     about_xml = mods_folder / str(mod_id) / "About" / "About.xml"
 
@@ -125,7 +125,7 @@ def download_to_temp(
 
 
 #    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-#    ┃    Spawn one process of SteamCMD defined from define_smd() function           ┃
+#    ┃       Spawn one process of SteamCMD defined from define_smd() function        ┃
 #    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 def spawn_steamcmd(
     path_to_save: Path,
