@@ -131,49 +131,71 @@ def spawn_steamcmd(
     path_to_save: Path,
     mods_list: list[int],
     mods_folder: Path,
+    max_attempts: int = 3,
 ) -> None:
     steamcmd_path = define_smd()
     logger.info(f"SteamCMD found at: {steamcmd_path}")
 
     names = {mod_id: get_mod_name(mod_id, mods_folder) for mod_id in mods_list}
     script = path_to_save.resolve() / "download.txt"
-    script.write_text(
-        "\n".join(
-            [
-                "@ShutdownOnFailedCommand 0",
-                f'force_install_dir "{path_to_save.resolve()}"',
-                "login anonymous",
-                *(f"workshop_download_item 294100 {mod_id}" for mod_id in mods_list),
-                "quit",
-            ]
-        )
-        + "\n",
-        encoding="utf-8",
-    )
 
     done: set[int] = set()
+    unavailable: set[int] = (
+        set()
+    )  # "No match": retrying usually won't help, so check if this mod still on Workshop
 
-    with Popen(
-        [steamcmd_path, "+runscript", str(script)],
-        stdout=PIPE,
-        stderr=STDOUT,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    ) as process:
-        for line in process.stdout:
-            logger.debug(line.rstrip())
+    for attempt in range(1, max_attempts + 1):
+        pending = [m for m in names if m not in done and m not in unavailable]
+        if not pending:
+            break
 
-            match = re.search(r"Success\. Downloaded item (\d+)", line)
-            if match and (mod_id := int(match.group(1))) in names:
-                done.add(mod_id)
-                logger.success(
-                    f"[{len(done)}/{len(names)}] {names[mod_id]} ({mod_id}) installed!"
-                )
+        logger.info(
+            f"Attempt {attempt}/{max_attempts}: {len(pending)} mods to download"
+        )
+
+        script.write_text(
+            "\n".join(
+                [
+                    "@ShutdownOnFailedCommand 0",
+                    f'force_install_dir "{path_to_save.resolve()}"',
+                    "login anonymous",
+                    *(f"workshop_download_item 294100 {m}" for m in pending),
+                    "quit",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        with Popen(
+            [steamcmd_path, "+runscript", str(script)],
+            stdout=PIPE,
+            stderr=STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        ) as process:
+            for line in process.stdout:
+                logger.debug(line.rstrip())
+
+                success = re.search(r"Success\. Downloaded item (\d+)", line)
+                if success and (mod_id := int(success.group(1))) in names:
+                    done.add(mod_id)
+                    logger.success(
+                        f"[{len(done)}/{len(names)}] {names[mod_id]} ({mod_id}) installed!"
+                    )
+
+                no_match = re.search(r"Download item (\d+) failed \(No match\)", line)
+                if no_match:
+                    unavailable.add(int(no_match.group(1)))
+
+        if process.returncode != 0:
+            logger.error(f"SteamCMD finished with code {process.returncode}")
 
     for mod_id, name in names.items():
-        if mod_id not in done:
-            logger.warning(f"Mod {name} ({mod_id}) installation not confirmed!")
-
-    if process.returncode != 0:
-        logger.error(f"SteamCMD finished with code {process.returncode}")
+        if mod_id in unavailable:
+            logger.warning(f"Mod {name} ({mod_id}) not found in Workshop (No match)")
+        elif mod_id not in done:
+            logger.warning(
+                f"Mod {name} ({mod_id}) failed after {max_attempts} attempts"
+            )

@@ -11,7 +11,13 @@ def move_mods_to_rim(path_to_save: Path, mods_folder: Path) -> None:
     backup_folder = path_to_save / "backup"
 
     if not workshop_folder.is_dir():
-        logger.error("Nothing was downloaded, nothing to move.")
+        logger.error(
+            """Nothing was downloaded, nothing to move,
+        check if SteamCMD worked successfully (should be something like:
+        ~/.local/share/Steam/steamapps/workshop/content/294100
+        check if there's any folder with 9-to-ten-digit name (usual Workshop mod's Steam folder name))
+        """
+        )
         return
 
     backup_folder.mkdir(exist_ok=True)
@@ -29,4 +35,4 @@ def move_mods_to_rim(path_to_save: Path, mods_folder: Path) -> None:
             move(destination, backup)
 
         move(mod_folder, destination)
-        logger.info(f"Installed {mod_folder.name}")
+        logger.info(f"Installed {mod_folder.name} to {destination}")
